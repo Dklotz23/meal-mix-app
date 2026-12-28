@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { useData } from '../context/DataContext';
-import { MISC_STORE_SECTION } from '../lib/storeSections';
 import { doc, updateDoc } from 'firebase/firestore';
 import { db } from '../lib/firebase';
 import { useNavigate } from 'react-router-dom';
@@ -48,14 +47,13 @@ const formatAmount = (amount) => {
 
 export default function Generator() {
   // 1. Pull selectedDays from context (this was missing from your destructuring)
-  const { meals, weekPlan, lockedDays, selectedDays, pantry, storeSections, HOUSEHOLD_ID } = useData();
+  const { meals, weekPlan, lockedDays, selectedDays, pantry, HOUSEHOLD_ID } = useData();
   const [shufflingDays, setShufflingDays] = useState([]);
   const [showErrorModal, setShowErrorModal] = useState(false);
   const [storeReview, setStoreReview] = useState(null);
   const [manualStoreItem, setManualStoreItem] = useState('');
   const [isSavingStore, setIsSavingStore] = useState(false);
   const [storeSaveError, setStoreSaveError] = useState('');
-  const [showClassificationErrorModal, setShowClassificationErrorModal] = useState(false);
   const [filterTag] = useState(null);
   const [manualSelectDay, setManualSelectDay] = useState(null);
   
@@ -185,12 +183,8 @@ export default function Generator() {
       });
 
       if (removedItems.length === 0) {
-        const { items, categorized } = await classifyStoreItems(groceryItems);
+        const items = groceryItems.map(item => ({ ...item, sectionId: null }));
         await updateDoc(householdRef, { store: items });
-        if (!categorized) {
-          setShowClassificationErrorModal(true);
-          return;
-        }
         navigate('/store');
         return;
       }
@@ -230,12 +224,8 @@ export default function Generator() {
     setStoreSaveError('');
     try {
       const householdRef = doc(db, 'households', HOUSEHOLD_ID);
-      const { items, categorized } = await classifyStoreItems(storeReview.groceryItems);
+      const items = storeReview.groceryItems.map(item => ({ ...item, sectionId: null }));
       await updateDoc(householdRef, { store: items });
-      if (!categorized) {
-        setShowClassificationErrorModal(true);
-        return;
-      }
       navigate('/store');
     } catch (error) {
       console.error('Error saving grocery list:', error);
@@ -243,39 +233,6 @@ export default function Generator() {
     } finally {
       setIsSavingStore(false);
     }
-  };
-
-  const classifyStoreItems = async (items) => {
-    if (items.length === 0) return { items, categorized: true };
-
-    const response = await fetch('/.netlify/functions/classify-store-items', {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({
-        sections: [...storeSections, MISC_STORE_SECTION].map(({ id, name }) => ({ id, name })),
-        items: items.map(({ id, text }) => ({ id, text }))
-      })
-    });
-    const result = await response.json().catch(() => ({}));
-    if (!response.ok) {
-      throw new Error(result.error || 'Could not organize your Grocery List. Please try again.');
-    }
-    if (result.categorized === false) {
-      return {
-        items: items.map(item => ({ ...item, sectionId: null })),
-        categorized: false
-      };
-    }
-
-    const sectionIds = new Set([...storeSections, MISC_STORE_SECTION].map(section => section.id));
-    const assignments = new Map((result.assignments || []).map(({ itemId, sectionId }) => [itemId, sectionId]));
-    return {
-      items: items.map(item => ({
-        ...item,
-        sectionId: sectionIds.has(assignments.get(item.id)) ? assignments.get(item.id) : MISC_STORE_SECTION.id
-      })),
-      categorized: true
-    };
   };
 
   // --- PERSISTENT LOCK TOGGLE ---
@@ -596,22 +553,6 @@ const toggleLock = async (e, day) => {
                 </button>
               </div>
             </div>
-          </div>
-        </div>
-      )}
-
-      {showClassificationErrorModal && (
-        <div className="fixed inset-0 z-[80] flex items-center justify-center bg-black/40 p-4" role="dialog" aria-modal="true" aria-labelledby="classification-error-title">
-          <div className="w-full max-w-sm rounded-xl bg-white p-6 shadow-xl">
-            <h2 id="classification-error-title" className="text-lg font-bold text-gray-800">Unable to categorize</h2>
-            <p className="mt-3 text-sm text-gray-600">We're sorry, but we were not able to organize your list by department at this time.</p>
-            <button
-              type="button"
-              onClick={() => navigate('/store')}
-              className="mt-5 w-full rounded-lg bg-orange-600 py-3 font-bold text-white hover:bg-orange-700"
-            >
-              Continue to List
-            </button>
           </div>
         </div>
       )}
