@@ -4,10 +4,13 @@ import { doc, updateDoc, arrayUnion } from 'firebase/firestore';
 import { db } from '../lib/firebase';
 import { v4 as uuidv4 } from 'uuid'; // We use this for unique IDs
 import { MISC_STORE_SECTION } from '../lib/storeSections';
+import { classifyStoreItems } from '../lib/classifyStoreItems';
 
 export default function Store() {
   const { store, storeSections, HOUSEHOLD_ID } = useData();
   const [newItem, setNewItem] = useState('');
+  const [isOrganizing, setIsOrganizing] = useState(false);
+  const [organizeError, setOrganizeError] = useState('');
 
   // 1. Add Item
   const addItem = async (e) => {
@@ -59,6 +62,26 @@ export default function Store() {
     await updateDoc(householdRef, { store: newStore });
   };
 
+  const organizeStore = async () => {
+    setIsOrganizing(true);
+    setOrganizeError('');
+    try {
+      const { items, categorized } = await classifyStoreItems(store, storeSections);
+      if (!categorized) {
+        setOrganizeError('Unable to organize your list by department at this time.');
+        return;
+      }
+
+      const householdRef = doc(db, "households", HOUSEHOLD_ID);
+      await updateDoc(householdRef, { store: items });
+    } catch (error) {
+      console.error('Error organizing grocery list:', error);
+      setOrganizeError(error.message || 'Could not organize your Grocery List. Please try again.');
+    } finally {
+      setIsOrganizing(false);
+    }
+  };
+
   const knownSectionIds = new Set(storeSections.map(section => section.id));
   const unassignedItems = store.filter(item => item.sectionId === null);
   const miscItems = store.filter(item =>
@@ -107,15 +130,19 @@ export default function Store() {
           <h1 className="text-2xl font-bold text-gray-800">Grocery List</h1>
           <p className="text-gray-500 text-sm">{store.filter(i => !i.checked).length} items needed</p>
         </div>
-        {store.some(i => i.checked) && (
-          <button 
-            onClick={clearCompleted}
-            className="text-orange-600 text-sm font-bold hover:underline"
-          >
-            Clear Checked
-          </button>
-        )}
+        <button
+          type="button"
+          onClick={organizeStore}
+          disabled={isOrganizing || store.length === 0}
+          className="inline-flex items-center gap-2 rounded-lg bg-orange-600 px-4 py-2 text-sm font-bold text-white hover:bg-orange-700 disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="m12 3 1.9 5.8L20 11l-6.1 2.2L12 19l-1.9-5.8L4 11l6.1-2.2L12 3Zm7 11 .9 2.1L22 17l-2.1.9L19 20l-.9-2.1L16 17l2.1-.9L19 14Z" />
+          </svg>
+          {isOrganizing ? 'Organizing...' : 'Organize'}
+        </button>
       </div>
+      {organizeError && <p role="alert" className="mb-4 text-sm text-red-600">{organizeError}</p>}
 
       {/* --- INPUT FORM --- */}
       <form onSubmit={addItem} className="relative mb-6">
@@ -161,6 +188,16 @@ export default function Store() {
           </>
         )}
       </div>
+      {store.some(i => i.checked) && (
+        <div className="flex justify-end pt-4">
+          <button
+            onClick={clearCompleted}
+            className="text-orange-600 text-sm font-bold hover:underline"
+          >
+            Clear Checked
+          </button>
+        </div>
+      )}
     </div>
   );
 }

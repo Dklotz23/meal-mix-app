@@ -42,18 +42,24 @@ export const SEED_MEALS = [
     ]
   },
   {
-    name: "Tacos",
-    recipeUrl: "",
-    recipe: "",
-    tags: [],
-    ingredients: [
-      { amount: "1/2", unit: "lb", name: "Ground Turkey" },
-      { amount: "1", unit: " ", name: "Avocado" },
-      { amount: "2", unit: "cup", name: "Lettuce" },
-      { amount: "1", unit: " ", name: "Red Onion" },
-      { amount: "1", unit: " ", name: "Taco Kit" }
-    ]
-  },
+  name: "Knock Your Socks Off Slow Cooker Chicken and Sausage",
+  recipeUrl: "https://www.allfreeslowcookerrecipes.com/Slow-Cooker-Chicken-Recipes/Knock-Your-Socks-Off-Slow-Cooker-Chicken-and-Sausage",
+  recipe: "1. In a mixing bowl, whip the room-temperature cream cheese with the chicken stock, salt, minced garlic, grainy mustard, and white wine until smooth and incorporated.\n2. Place the boneless skinless chicken breasts and sliced sausage in the bottom of your slow cooker, then layer the diced yellow onion on top.\n3. Pour the cream cheese mixture evenly over the meat and onions.\n4. Cover and cook on HIGH for 4 hours or LOW for 5–6 hours, checking occasionally to make sure the sauce isn't thickening too much (add extra chicken stock or wine if needed; if it's too thin, remove the lid for the final hour).\n5. Optional: Transfer the cooked meal to a baking dish and broil for a couple of minutes for extra color.\n6. Season with salt and pepper to taste, garnish with chopped scallions, and serve over rice, quinoa, or pasta.",
+  tags: [],
+  ingredients: [
+    { amount: "1 1/2", unit: "lbs", name: "Boneless Skinless Chicken Breasts" },
+    { amount: "1", unit: "package", name: "Andouille Sausage (or smoked sausage / kielbasa)" },
+    { amount: "8", unit: "oz", name: "Cream Cheese (room temperature)" },
+    { amount: "1", unit: "cup", name: "Chicken Stock" },
+    { amount: "1/2", unit: "cup", name: "White Wine (or beer / additional chicken stock)" },
+    { amount: "3", unit: "cloves", name: "Garlic (minced)" },
+    { amount: "1", unit: "small", name: "Yellow Onion (diced)" },
+    { amount: "2", unit: "tbsp", name: "Grainy Mustard" },
+    { amount: "1/2", unit: "tsp", name: "Salt" },
+    { amount: " ", unit: " ", name: "Scallions (for garnish)" },
+    { amount: " ", unit: " ", name: "Black Pepper (to taste)" }
+  ]
+},
   {
     name: "Homemade Pizza",
     recipeUrl: "",
